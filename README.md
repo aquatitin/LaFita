@@ -14,7 +14,32 @@ d'Administració de la Generalitat de Catalunya (grup A1).
 
 ## Instal·lació
 
-Necessites Python 3.10 o superior. Comprova-ho amb `python --version`.
+Necessites Python 3.10 o superior. Comprova-ho amb `python --version`
+(o `py --version` a Windows).
+
+### Windows amb VS Code, sense PowerShell (ordinador restringit)
+
+Útil si no pots o no vols usar PowerShell. Tot es fa des de VS Code amb el
+*Command Prompt* (cmd) i sense activar l'entorn (s'evita així la política
+d'execució).
+
+1. **File > Open Folder** i obre la carpeta del projecte.
+2. **Terminal > New Terminal**. Si s'obre PowerShell, fes clic a la fletxa ⌄
+   del costat del `+` i tria **Command Prompt**.
+3. Comprova que tens Python amb `py --version`. Si torna a obrir la Microsoft
+   Store, Python no està instal·lat de debò: instal·la'l des de
+   [python.org](https://www.python.org/downloads/) amb l'opció *"for current
+   user"* (no cal administrador), o demana-ho a IT si està bloquejat.
+4. Crea l'entorn i arrenca cridant l'intèrpret del venv directament:
+
+   ```bat
+   py -m venv .venv
+   .venv\Scripts\python -m pip install -r requirements.txt
+   .venv\Scripts\python -m uvicorn backend.main:app --reload
+   ```
+
+5. Obre **http://127.0.0.1:8000** al navegador. Per aturar el servidor,
+   `Ctrl+C` al terminal.
 
 ### Windows (PowerShell)
 
