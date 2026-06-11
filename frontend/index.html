@@ -44,6 +44,11 @@
           <option value="si">Només actives</option>
           <option value="no">Només inactives</option>
         </select>
+        <select id="f-origen">
+          <option value="">Tots els orígens</option>
+          <option value="propi">Propi</option>
+          <option value="academia">Acadèmia</option>
+        </select>
         <input type="search" id="f-cerca" placeholder="Cerca a enunciat i explicació…">
       </div>
 
@@ -52,7 +57,7 @@
       <table id="taula-preguntes">
         <thead>
           <tr>
-            <th>Id</th><th>Part</th><th>Tema</th><th>Dif.</th>
+            <th>Id</th><th>Part</th><th>Tema</th><th>Dif.</th><th>Origen</th>
             <th>Enunciat</th><th>Rev.</th><th>Activa</th>
           </tr>
         </thead>
@@ -131,6 +136,12 @@
               <option value="facil">Fàcil</option>
             </select>
           </label>
+          <label>Origen
+            <select id="p-origen">
+              <option value="propi">Propi</option>
+              <option value="academia">Acadèmia</option>
+            </select>
+          </label>
           <label>Font
             <input type="text" id="p-font" placeholder="ex. examen 2022, elaboració pròpia">
           </label>
@@ -205,6 +216,11 @@
           <option value="">Actives: totes</option>
           <option value="si">Només actives</option>
           <option value="no">Només inactives</option>
+        </select>
+        <select id="e-origen">
+          <option value="">Tots els orígens</option>
+          <option value="propi">Propi</option>
+          <option value="academia">Acadèmia</option>
         </select>
       </div>
       <div class="botons">

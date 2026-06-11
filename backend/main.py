@@ -13,7 +13,8 @@ from sqlalchemy import func
 from sqlmodel import Session, col, or_, select
 
 from .database import get_session, init_db
-from .duplicats import LLINDAR_PER_DEFECTE, busca_similars, escaneja_parells
+from .duplicats import (LLINDAR_PER_DEFECTE, busca_similars, escaneja_parells,
+                        normalitza, similitud_normalitzada)
 from .models import Objectiu, Pregunta, pregunta_a_dict
 from .temes import PARTS, temes_de
 from .validacions import genera_id, valida_pregunta
@@ -34,13 +35,16 @@ def llista_temes():
 
 def _aplica_filtres(consulta, part: Optional[str], tema: Optional[int],
                     dificultat: Optional[str], revisada: Optional[str],
-                    activa: Optional[str], cerca: Optional[str]):
+                    activa: Optional[str], cerca: Optional[str],
+                    origen: Optional[str] = None):
     if part:
         consulta = consulta.where(Pregunta.part == part)
     if tema is not None:
         consulta = consulta.where(Pregunta.tema == tema)
     if dificultat:
         consulta = consulta.where(Pregunta.dificultat == dificultat)
+    if origen:
+        consulta = consulta.where(Pregunta.origen == origen)
     if revisada in ("si", "no"):
         consulta = consulta.where(Pregunta.revisada == (revisada == "si"))
     if activa in ("si", "no"):
@@ -62,16 +66,17 @@ def llista_preguntes(
     revisada: Optional[str] = None,
     activa: Optional[str] = None,
     cerca: Optional[str] = None,
+    origen: Optional[str] = None,
     pagina: int = Query(1, ge=1),
     per_pagina: int = Query(50, ge=1, le=500),
     session: Session = Depends(get_session),
 ):
     total = session.exec(_aplica_filtres(
         select(func.count()).select_from(Pregunta),
-        part, tema, dificultat, revisada, activa, cerca,
+        part, tema, dificultat, revisada, activa, cerca, origen,
     )).one()
     consulta = _aplica_filtres(select(Pregunta), part, tema, dificultat,
-                               revisada, activa, cerca)
+                               revisada, activa, cerca, origen)
     pagina_actual = session.exec(
         consulta.order_by(Pregunta.id)
         .offset((pagina - 1) * per_pagina)
@@ -94,6 +99,7 @@ def _assigna_camps(p: Pregunta, dades: dict) -> None:
     p.correcta = dades["correcta"].strip().upper()
     p.explicacio = dades["explicacio"].strip()
     p.dificultat = dades["dificultat"]
+    p.origen = dades.get("origen") or "propi"
     p.font = (dades.get("font") or "").strip()
     p.referencia_legal = (dades.get("referencia_legal") or "").strip() or None
     p.revisada = bool(dades.get("revisada", False))
@@ -264,6 +270,21 @@ def desa_objectiu(dades: dict = Body(...), session: Session = Depends(get_sessio
 
 # ---------------------------------------------------------------- importació
 
+def _es_duplicat_real(session: Session, dades: dict, id_candidat: str) -> bool:
+    """Dos enunciats semblants amb opcions diferents són preguntes diferents.
+
+    Confirma el duplicat només si les opcions de resposta també s'assemblen.
+    """
+    candidat = session.get(Pregunta, id_candidat)
+    if not candidat:
+        return True
+    opcions_noves = normalitza(" ".join(
+        dades.get(f"opcio_{lletra}") or "" for lletra in "abcd"))
+    opcions_velles = normalitza(" ".join(
+        [candidat.opcio_a, candidat.opcio_b, candidat.opcio_c, candidat.opcio_d]))
+    return similitud_normalitzada(opcions_noves, opcions_velles) >= 0.8
+
+
 @app.post("/api/importa")
 def importa(preguntes: list = Body(...), session: Session = Depends(get_session)):
     """Importa una llista de preguntes en JSON (sense id; es generen aquí)."""
@@ -284,7 +305,7 @@ def importa(preguntes: list = Body(...), session: Session = Depends(get_session)
             continue
 
         similars = busca_similars(dades["enunciat"], existents)
-        if similars:
+        if similars and _es_duplicat_real(session, dades, similars[0]["id"]):
             motius = [f"Possible duplicat de {s['id']} (similitud {s['similitud']})"
                       for s in similars]
             rebutjades.append({"index": index, "motius": motius})
@@ -315,9 +336,10 @@ def importa(preguntes: list = Body(...), session: Session = Depends(get_session)
 
 # ---------------------------------------------------------------- exportació
 
-def _preguntes_filtrades(session, part, tema, dificultat, revisada, activa, cerca):
+def _preguntes_filtrades(session, part, tema, dificultat, revisada, activa,
+                         cerca, origen=None):
     consulta = _aplica_filtres(select(Pregunta), part, tema, dificultat,
-                               revisada, activa, cerca)
+                               revisada, activa, cerca, origen)
     return session.exec(consulta.order_by(Pregunta.id)).all()
 
 
@@ -326,10 +348,11 @@ def exporta_json(
     part: Optional[str] = None, tema: Optional[int] = None,
     dificultat: Optional[str] = None, revisada: Optional[str] = None,
     activa: Optional[str] = None, cerca: Optional[str] = None,
+    origen: Optional[str] = None,
     session: Session = Depends(get_session),
 ):
     preguntes = _preguntes_filtrades(session, part, tema, dificultat,
-                                     revisada, activa, cerca)
+                                     revisada, activa, cerca, origen)
     contingut = json.dumps([pregunta_a_dict(p) for p in preguntes],
                            ensure_ascii=False, indent=2)
     nom = f"preguntes_{datetime.now():%Y%m%d_%H%M%S}.json"
@@ -342,7 +365,7 @@ def exporta_json(
 
 COLUMNES_XLSX = [
     "id", "part", "tema", "any", "enunciat", "opcio_a", "opcio_b", "opcio_c",
-    "opcio_d", "correcta", "explicacio", "dificultat", "font",
+    "opcio_d", "correcta", "explicacio", "dificultat", "origen", "font",
     "referencia_legal", "revisada", "activa", "creada_el", "modificada_el",
 ]
 
@@ -352,6 +375,7 @@ def exporta_xlsx(
     part: Optional[str] = None, tema: Optional[int] = None,
     dificultat: Optional[str] = None, revisada: Optional[str] = None,
     activa: Optional[str] = None, cerca: Optional[str] = None,
+    origen: Optional[str] = None,
     session: Session = Depends(get_session),
 ):
     from openpyxl import Workbook
@@ -359,7 +383,7 @@ def exporta_xlsx(
     from openpyxl.utils import get_column_letter
 
     preguntes = _preguntes_filtrades(session, part, tema, dificultat,
-                                     revisada, activa, cerca)
+                                     revisada, activa, cerca, origen)
     llibre = Workbook()
     full = llibre.active
     full.title = "Preguntes"

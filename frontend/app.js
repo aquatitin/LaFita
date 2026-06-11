@@ -93,6 +93,7 @@ async function carregaLlista() {
     dificultat: $("#f-dificultat").value,
     revisada: $("#f-revisada").value,
     activa: $("#f-activa").value,
+    origen: $("#f-origen").value,
     cerca: $("#f-cerca").value.trim(),
   };
   for (const [clau, valor] of Object.entries(filtres)) {
@@ -112,6 +113,7 @@ async function carregaLlista() {
       <td>${NOMS_PART[p.part] || p.part}</td>
       <td>${p.part === "examen_real" ? (p.any ?? "—") : (p.tema ?? "—")}</td>
       <td>${p.dificultat === "facil" ? "Fàcil" : "Normal"}</td>
+      <td>${p.origen === "academia" ? "Acadèmia" : "Propi"}</td>
       <td class="enunciat-cela">${escapaHtml(p.enunciat)}</td>
       <td class="cela-revisada ${p.revisada ? "ok" : "ko"}"
           title="Clica per canviar l'estat de revisió">${p.revisada ? "✓" : "✗"}</td>
@@ -148,7 +150,7 @@ $("#f-part").addEventListener("change", () => {
   omplePartTema($("#f-part").value, $("#f-tema"), true);
   reiniciaLlista();
 });
-["#f-tema", "#f-dificultat", "#f-revisada", "#f-activa"].forEach((sel) =>
+["#f-tema", "#f-dificultat", "#f-revisada", "#f-activa", "#f-origen"].forEach((sel) =>
   $(sel).addEventListener("change", reiniciaLlista));
 $("#f-cerca").addEventListener("input", debounce(reiniciaLlista, 350));
 
@@ -215,6 +217,7 @@ async function obreFormulariEdicio(id) {
   if (radio) radio.checked = true;
   $("#p-explicacio").value = p.explicacio;
   $("#p-dificultat").value = p.dificultat;
+  $("#p-origen").value = p.origen || "propi";
   $("#p-font").value = p.font || "";
   $("#p-referencia").value = p.referencia_legal || "";
   $("#p-revisada").checked = p.revisada;
@@ -239,6 +242,7 @@ function dadesDelFormulari() {
     correcta: correcta ? correcta.value : "",
     explicacio: $("#p-explicacio").value,
     dificultat: $("#p-dificultat").value,
+    origen: $("#p-origen").value,
     font: $("#p-font").value,
     referencia_legal: $("#p-referencia").value,
     revisada: $("#p-revisada").checked,
@@ -283,6 +287,7 @@ $("#btn-desa-seguent").addEventListener("click", async () => {
     const tema = $("#p-tema").value;
     const anyValor = $("#p-any").value;
     const dificultat = $("#p-dificultat").value;
+    const origen = $("#p-origen").value;
     const font = $("#p-font").value;
     obreFormulariNou();
     $("#p-part").value = part;
@@ -290,6 +295,7 @@ $("#btn-desa-seguent").addEventListener("click", async () => {
     $("#p-tema").value = tema;
     $("#p-any").value = anyValor;
     $("#p-dificultat").value = dificultat;
+    $("#p-origen").value = origen;
     $("#p-font").value = font;
     $("#form-titol").textContent = `Nova pregunta (anterior desada: ${desada.id})`;
   } catch (err) {
@@ -469,6 +475,7 @@ function urlExportacio(format) {
   if ($("#e-tema").value) parametres.set("tema", $("#e-tema").value);
   if ($("#e-revisada").value) parametres.set("revisada", $("#e-revisada").value);
   if ($("#e-activa").value) parametres.set("activa", $("#e-activa").value);
+  if ($("#e-origen").value) parametres.set("origen", $("#e-origen").value);
   const consulta = parametres.toString();
   return `/api/exporta/${format}${consulta ? "?" + consulta : ""}`;
 }

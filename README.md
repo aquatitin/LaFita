@@ -152,10 +152,27 @@ Llista d'objectes sense `id` (es genera en importar):
 
 Per a exàmens reals: `"part": "examen_real"` i `"any": 2022` (sense `tema`).
 
+Camp opcional `"origen"`: `"propi"` (per defecte) o `"academia"`, per distingir
+les preguntes elaborades per tu de les recopilades de tests d'acadèmia.
+
+## Importar els tests de l'acadèmia
+
+Els JSON exportats de l'eina de tests de l'acadèmia (format amb `questions`,
+`answers`, `topicId`…) es converteixen al format d'importació amb:
+
+```bash
+python scripts/converteix_tests_academia.py sortida.json entrada1.json entrada2.json
+```
+
+El fitxer `imports/academia_part_especifica.json` ja conté 80 preguntes de la
+part específica (opció general) convertides i a punt per importar des de la
+pantalla «Importa / Exporta».
+
 ## Títols dels temes
 
-Els títols dels temes són a `backend/temes.py` (de moment, placeholders
-«Tema 1», «Tema 2»…). Edita aquest fitxer per posar-hi els títols reals.
+Els títols dels temes són a `backend/temes.py`. Són títols **orientatius**
+(abreujats) basats en la Resolució PRE/2423/2022; edita aquest fitxer per
+substituir-los pels títols literals del DOGC si ho prefereixes.
 
 ## Estructura del projecte
 

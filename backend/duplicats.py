@@ -24,6 +24,13 @@ def normalitza(text: str) -> str:
     return text.strip()
 
 
+def similitud_normalitzada(norm_a: str, norm_b: str) -> float:
+    """Ratio de difflib entre dos textos ja normalitzats (0..1)."""
+    if not norm_a or not norm_b:
+        return 0.0
+    return SequenceMatcher(None, norm_a, norm_b).ratio()
+
+
 def _jaccard(tokens_a: set, tokens_b: set) -> float:
     if not tokens_a or not tokens_b:
         return 0.0

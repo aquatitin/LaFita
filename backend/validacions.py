@@ -9,6 +9,7 @@ from .temes import temes_de
 
 PARTS_VALIDES = ("comuna", "especifica_general", "examen_real")
 DIFICULTATS_VALIDES = ("facil", "normal")
+ORIGENS_VALIDS = ("propi", "academia")
 
 
 def valida_pregunta(dades: dict) -> list:
@@ -35,6 +36,10 @@ def valida_pregunta(dades: dict) -> list:
     dificultat = dades.get("dificultat")
     if dificultat not in DIFICULTATS_VALIDES:
         errors.append("La dificultat ha de ser 'facil' o 'normal'.")
+
+    origen = dades.get("origen")
+    if origen not in (None, "") and origen not in ORIGENS_VALIDS:
+        errors.append("L'origen ha de ser 'propi' o 'academia'.")
 
     if part in ("comuna", "especifica_general"):
         tema = dades.get("tema")

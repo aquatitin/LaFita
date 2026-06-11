@@ -23,6 +23,7 @@ class Pregunta(SQLModel, table=True):
     correcta: str
     explicacio: str
     dificultat: str = Field(default="normal")
+    origen: str = Field(default="propi")  # "propi" o "academia"
     font: str = Field(default="")
     referencia_legal: Optional[str] = Field(default=None)
     revisada: bool = Field(default=False)
@@ -54,6 +55,7 @@ def pregunta_a_dict(p: Pregunta) -> dict:
         "correcta": p.correcta,
         "explicacio": p.explicacio,
         "dificultat": p.dificultat,
+        "origen": p.origen,
         "font": p.font,
         "referencia_legal": p.referencia_legal,
         "revisada": p.revisada,
