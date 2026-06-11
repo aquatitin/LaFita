@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autoria de preguntes — Oposicions A1</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>Banc de preguntes — Oposicions A1</h1>
+    <nav>
+      <button data-vista="llista" class="actiu">Llista</button>
+      <button data-vista="formulari" id="btn-nova">+ Nova pregunta</button>
+      <button data-vista="duplicats">Duplicats</button>
+      <button data-vista="progres">Progrés</button>
+      <button data-vista="importexport">Importa / Exporta</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ===================== VISTA LLISTA ===================== -->
+    <section id="vista-llista" class="vista">
+      <div class="filtres">
+        <select id="f-part">
+          <option value="">Totes les parts</option>
+          <option value="comuna">Part comuna</option>
+          <option value="especifica_general">Específica general</option>
+          <option value="examen_real">Examen real</option>
+        </select>
+        <select id="f-tema"><option value="">Tots els temes</option></select>
+        <select id="f-dificultat">
+          <option value="">Tota dificultat</option>
+          <option value="facil">Fàcil</option>
+          <option value="normal">Normal</option>
+        </select>
+        <select id="f-revisada">
+          <option value="">Revisades: totes</option>
+          <option value="si">Només revisades</option>
+          <option value="no">Només pendents</option>
+        </select>
+        <select id="f-activa">
+          <option value="">Actives: totes</option>
+          <option value="si">Només actives</option>
+          <option value="no">Només inactives</option>
+        </select>
+        <input type="search" id="f-cerca" placeholder="Cerca a enunciat i explicació…">
+      </div>
+
+      <div id="resum-llista" class="resum"></div>
+
+      <table id="taula-preguntes">
+        <thead>
+          <tr>
+            <th>Id</th><th>Part</th><th>Tema</th><th>Dif.</th>
+            <th>Enunciat</th><th>Rev.</th><th>Activa</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <div class="paginacio">
+        <button id="pag-anterior">← Anterior</button>
+        <span id="pag-info"></span>
+        <button id="pag-seguent">Següent →</button>
+      </div>
+    </section>
+
+    <!-- ===================== VISTA FORMULARI ===================== -->
+    <section id="vista-formulari" class="vista oculta">
+      <h2 id="form-titol">Nova pregunta</h2>
+      <div id="form-errors" class="errors oculta"></div>
+
+      <form id="formulari" autocomplete="off">
+        <div class="fila">
+          <label>Id
+            <input type="text" id="p-id" disabled placeholder="(es genera en desar)">
+          </label>
+          <label>Part
+            <select id="p-part" required>
+              <option value="comuna">Part comuna</option>
+              <option value="especifica_general">Específica general</option>
+              <option value="examen_real">Examen real</option>
+            </select>
+          </label>
+          <label id="grup-tema">Tema
+            <select id="p-tema"></select>
+          </label>
+          <label id="grup-any" class="oculta">Any
+            <input type="number" id="p-any" min="1990" max="2100" placeholder="2022">
+          </label>
+        </div>
+
+        <label>Enunciat
+          <textarea id="p-enunciat" rows="3" required></textarea>
+        </label>
+        <div id="avis-duplicats" class="avis oculta"></div>
+
+        <div class="opcions">
+          <div class="opcio">
+            <input type="radio" name="correcta" value="A" id="c-a">
+            <label for="c-a">A</label>
+            <textarea id="p-opcio-a" rows="2"></textarea>
+          </div>
+          <div class="opcio">
+            <input type="radio" name="correcta" value="B" id="c-b">
+            <label for="c-b">B</label>
+            <textarea id="p-opcio-b" rows="2"></textarea>
+          </div>
+          <div class="opcio">
+            <input type="radio" name="correcta" value="C" id="c-c">
+            <label for="c-c">C</label>
+            <textarea id="p-opcio-c" rows="2"></textarea>
+          </div>
+          <div class="opcio">
+            <input type="radio" name="correcta" value="D" id="c-d">
+            <label for="c-d">D</label>
+            <textarea id="p-opcio-d" rows="2"></textarea>
+          </div>
+        </div>
+        <p class="ajuda">Marca el botó de ràdio de l'opció correcta.</p>
+
+        <label>Explicació
+          <textarea id="p-explicacio" rows="3"></textarea>
+        </label>
+
+        <div class="fila">
+          <label>Dificultat
+            <select id="p-dificultat">
+              <option value="normal">Normal</option>
+              <option value="facil">Fàcil</option>
+            </select>
+          </label>
+          <label>Font
+            <input type="text" id="p-font" placeholder="ex. examen 2022, elaboració pròpia">
+          </label>
+          <label>Referència legal (opcional)
+            <input type="text" id="p-referencia" placeholder="ex. art. 19 LCSP">
+          </label>
+        </div>
+
+        <div class="fila marques">
+          <label class="check destacat">
+            <input type="checkbox" id="p-revisada"> ✓ Pregunta revisada
+          </label>
+          <label class="check">
+            <input type="checkbox" id="p-activa" checked> Activa
+          </label>
+        </div>
+
+        <div class="botons">
+          <button type="submit" id="btn-desa" class="primari">Desa</button>
+          <button type="button" id="btn-desa-seguent" class="primari">Desa i crea següent</button>
+          <button type="button" id="btn-elimina" class="perill oculta">Elimina</button>
+          <button type="button" id="btn-cancela">Torna a la llista</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ===================== VISTA DUPLICATS ===================== -->
+    <section id="vista-duplicats" class="vista oculta">
+      <h2>Detecció de duplicats</h2>
+      <p>Escaneja tota la base de dades i llista parells de preguntes molt semblants.</p>
+      <div class="fila">
+        <label>Llindar de similitud
+          <input type="number" id="dup-llindar" min="0.5" max="1" step="0.05" value="0.85">
+        </label>
+        <button id="btn-escaneja" class="primari">Escaneja la base de dades</button>
+      </div>
+      <div id="dup-resultat"></div>
+    </section>
+
+    <!-- ===================== VISTA PROGRÉS ===================== -->
+    <section id="vista-progres" class="vista oculta">
+      <h2>Panell de progrés</h2>
+      <div id="progres-global" class="resum"></div>
+      <div id="progres-contingut"></div>
+    </section>
+
+    <!-- ===================== VISTA IMPORTA / EXPORTA ===================== -->
+    <section id="vista-importexport" class="vista oculta">
+      <h2>Importació massiva</h2>
+      <p>Selecciona un fitxer JSON amb una llista de preguntes (sense id; es genera en importar).</p>
+      <input type="file" id="fitxer-import" accept=".json,application/json">
+      <button id="btn-importa" class="primari">Importa</button>
+      <div id="import-resultat"></div>
+
+      <h2>Exportació</h2>
+      <p>Exporta tota la base o aplica filtres.</p>
+      <div class="filtres">
+        <select id="e-part">
+          <option value="">Totes les parts</option>
+          <option value="comuna">Part comuna</option>
+          <option value="especifica_general">Específica general</option>
+          <option value="examen_real">Examen real</option>
+        </select>
+        <input type="number" id="e-tema" min="1" max="35" placeholder="Tema (opcional)">
+        <select id="e-revisada">
+          <option value="">Revisades: totes</option>
+          <option value="si">Només revisades</option>
+          <option value="no">Només pendents</option>
+        </select>
+        <select id="e-activa">
+          <option value="">Actives: totes</option>
+          <option value="si">Només actives</option>
+          <option value="no">Només inactives</option>
+        </select>
+      </div>
+      <div class="botons">
+        <button id="btn-exporta-json" class="primari">Exporta a JSON</button>
+        <button id="btn-exporta-xlsx" class="primari">Exporta a Excel (.xlsx)</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

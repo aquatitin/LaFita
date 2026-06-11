@@ -1,0 +1,17 @@
+# Base de dades local (no pujar les preguntes a GitHub)
+data/preguntes.db
+data/*.db
+
+# Entorns virtuals
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Sistema
+.DS_Store

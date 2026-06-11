@@ -1,0 +1,95 @@
+# Autoria de preguntes — Oposicions A1 (Generalitat de Catalunya)
+
+Aplicació web **local** (un sol usuari, sense autenticació) per construir, revisar i
+organitzar un banc de preguntes tipus test per a les oposicions del Cos Superior
+d'Administració de la Generalitat de Catalunya (grup A1).
+
+És una eina interna d'autoria: les preguntes s'exporten després cap a la web pública.
+
+## Stack
+
+- **Backend:** Python + FastAPI + SQLModel
+- **Base de dades:** SQLite (`data/preguntes.db`, es crea sola en arrencar)
+- **Frontend:** HTML + JavaScript vanilla + CSS (sense frameworks)
+
+## Instal·lació
+
+```bash
+# 1. Crea i activa un entorn virtual
+python3 -m venv .venv
+source .venv/bin/activate        # a Windows: .venv\Scripts\activate
+
+# 2. Instal·la les dependències
+pip install -r requirements.txt
+```
+
+## Arrencada
+
+```bash
+uvicorn backend.main:app --reload
+```
+
+Obre el navegador a **http://127.0.0.1:8000**
+
+La base de dades `data/preguntes.db` es crea automàticament la primera vegada.
+Aquest fitxer està al `.gitignore`: les preguntes no es pugen mai a GitHub.
+
+## Funcionalitats
+
+- **Llista** amb filtres (part, tema, dificultat, revisada, activa), cerca de text
+  lliure sobre enunciat i explicació, i paginació (aguanta milers de preguntes).
+- **Formulari** de creació/edició amb id generat automàticament
+  (`PC-T24-0001`, `PE-G-T23-0001`, `EX-2022-A1-0001`), selector de tema dependent
+  de la part, botons «Desa», «Desa i crea següent» i «Elimina».
+- **Validacions** en desar: opcions no buides, exactament una correcta, enunciat i
+  explicació obligatoris, tema vàlid segons la part.
+- **Detecció de duplicats en temps real** mentre escrius l'enunciat (normalització
+  de text + similitud de difflib, llindar 0.85), i pantalla «Duplicats» que escaneja
+  tota la base i llista parells sospitosos. L'escaneig complet usa un índex
+  de tokens per descartar parells de manera barata; amb milers de preguntes pot
+  trigar uns quants segons.
+- **Panell de progrés** per part i tema, amb objectiu configurable per tema i barres
+  de progrés.
+- **Importació massiva** d'un JSON amb llista de preguntes (validades i passades pel
+  detector de duplicats; informa de les rebutjades i per què).
+- **Exportació** a JSON i a Excel (.xlsx), de tota la base o filtrada.
+
+## Format d'importació JSON
+
+Llista d'objectes sense `id` (es genera en importar):
+
+```json
+[
+  {
+    "part": "comuna",
+    "tema": 24,
+    "enunciat": "Text de la pregunta…",
+    "opcio_a": "…",
+    "opcio_b": "…",
+    "opcio_c": "…",
+    "opcio_d": "…",
+    "correcta": "B",
+    "explicacio": "Per què la B és correcta…",
+    "dificultat": "normal",
+    "font": "elaboració pròpia",
+    "referencia_legal": "art. 19 LCSP",
+    "revisada": false,
+    "activa": true
+  }
+]
+```
+
+Per a exàmens reals: `"part": "examen_real"` i `"any": 2022` (sense `tema`).
+
+## Títols dels temes
+
+Els títols dels temes són a `backend/temes.py` (de moment, placeholders
+«Tema 1», «Tema 2»…). Edita aquest fitxer per posar-hi els títols reals.
+
+## Estructura del projecte
+
+```
+backend/        FastAPI: models, rutes, validacions, lògica de duplicats
+frontend/       HTML + JS + CSS (servit pel mateix FastAPI)
+data/           preguntes.db (ignorat per git)
+```

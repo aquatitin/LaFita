@@ -1,0 +1,361 @@
+"""App d'autoria de preguntes per a tests d'oposicions (ús local, un sol usuari)."""
+
+import io
+import json
+from datetime import datetime
+from pathlib import Path
+from typing import Optional
+
+from fastapi import Body, Depends, FastAPI, HTTPException, Query
+from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
+from sqlmodel import Session, col, or_, select
+
+from .database import get_session, init_db
+from .duplicats import LLINDAR_PER_DEFECTE, busca_similars, escaneja_parells
+from .models import Objectiu, Pregunta, pregunta_a_dict
+from .temes import PARTS, temes_de
+from .validacions import genera_id, valida_pregunta
+
+init_db()
+
+app = FastAPI(title="Autoria de preguntes — oposicions A1")
+
+
+# ---------------------------------------------------------------- temes
+
+@app.get("/api/temes")
+def llista_temes():
+    return PARTS
+
+
+# ---------------------------------------------------------------- llista i CRUD
+
+def _aplica_filtres(consulta, part: Optional[str], tema: Optional[int],
+                    dificultat: Optional[str], revisada: Optional[str],
+                    activa: Optional[str], cerca: Optional[str]):
+    if part:
+        consulta = consulta.where(Pregunta.part == part)
+    if tema is not None:
+        consulta = consulta.where(Pregunta.tema == tema)
+    if dificultat:
+        consulta = consulta.where(Pregunta.dificultat == dificultat)
+    if revisada in ("si", "no"):
+        consulta = consulta.where(Pregunta.revisada == (revisada == "si"))
+    if activa in ("si", "no"):
+        consulta = consulta.where(Pregunta.activa == (activa == "si"))
+    if cerca:
+        patro = f"%{cerca}%"
+        consulta = consulta.where(or_(
+            col(Pregunta.enunciat).like(patro),
+            col(Pregunta.explicacio).like(patro),
+        ))
+    return consulta
+
+
+@app.get("/api/preguntes")
+def llista_preguntes(
+    part: Optional[str] = None,
+    tema: Optional[int] = None,
+    dificultat: Optional[str] = None,
+    revisada: Optional[str] = None,
+    activa: Optional[str] = None,
+    cerca: Optional[str] = None,
+    pagina: int = Query(1, ge=1),
+    per_pagina: int = Query(50, ge=1, le=500),
+    session: Session = Depends(get_session),
+):
+    consulta = _aplica_filtres(select(Pregunta), part, tema, dificultat,
+                               revisada, activa, cerca)
+    totes = session.exec(consulta.order_by(Pregunta.id)).all()
+    total = len(totes)
+    inici = (pagina - 1) * per_pagina
+    return {
+        "total": total,
+        "pagina": pagina,
+        "per_pagina": per_pagina,
+        "resultats": [pregunta_a_dict(p) for p in totes[inici:inici + per_pagina]],
+    }
+
+
+def _assigna_camps(p: Pregunta, dades: dict) -> None:
+    p.enunciat = dades["enunciat"].strip()
+    p.opcio_a = dades["opcio_a"].strip()
+    p.opcio_b = dades["opcio_b"].strip()
+    p.opcio_c = dades["opcio_c"].strip()
+    p.opcio_d = dades["opcio_d"].strip()
+    p.correcta = dades["correcta"].strip().upper()
+    p.explicacio = dades["explicacio"].strip()
+    p.dificultat = dades["dificultat"]
+    p.font = (dades.get("font") or "").strip()
+    p.referencia_legal = (dades.get("referencia_legal") or "").strip() or None
+    p.revisada = bool(dades.get("revisada", False))
+    p.activa = bool(dades.get("activa", True))
+    p.modificada_el = datetime.now()
+
+
+@app.post("/api/preguntes", status_code=201)
+def crea_pregunta(dades: dict = Body(...), session: Session = Depends(get_session)):
+    errors = valida_pregunta(dades)
+    if errors:
+        raise HTTPException(status_code=422, detail=errors)
+
+    p = Pregunta(
+        id=genera_id(session, dades["part"], dades.get("tema"), dades.get("any")),
+        part=dades["part"],
+        tema=dades.get("tema"),
+        any_examen=dades.get("any"),
+        enunciat="", opcio_a="", opcio_b="", opcio_c="", opcio_d="",
+        correcta="", explicacio="",
+        dificultat=dades["dificultat"],
+    )
+    _assigna_camps(p, dades)
+    p.creada_el = datetime.now()
+    session.add(p)
+    session.commit()
+    session.refresh(p)
+    return pregunta_a_dict(p)
+
+
+@app.get("/api/preguntes/{pregunta_id}")
+def obten_pregunta(pregunta_id: str, session: Session = Depends(get_session)):
+    p = session.get(Pregunta, pregunta_id)
+    if not p:
+        raise HTTPException(status_code=404, detail="Pregunta no trobada.")
+    return pregunta_a_dict(p)
+
+
+@app.put("/api/preguntes/{pregunta_id}")
+def actualitza_pregunta(pregunta_id: str, dades: dict = Body(...),
+                        session: Session = Depends(get_session)):
+    p = session.get(Pregunta, pregunta_id)
+    if not p:
+        raise HTTPException(status_code=404, detail="Pregunta no trobada.")
+
+    # La part, el tema i l'any determinen l'id: no es poden canviar en editar.
+    dades = {**dades, "part": p.part, "tema": p.tema, "any": p.any_examen}
+    errors = valida_pregunta(dades)
+    if errors:
+        raise HTTPException(status_code=422, detail=errors)
+
+    _assigna_camps(p, dades)
+    session.add(p)
+    session.commit()
+    session.refresh(p)
+    return pregunta_a_dict(p)
+
+
+@app.delete("/api/preguntes/{pregunta_id}")
+def elimina_pregunta(pregunta_id: str, session: Session = Depends(get_session)):
+    p = session.get(Pregunta, pregunta_id)
+    if not p:
+        raise HTTPException(status_code=404, detail="Pregunta no trobada.")
+    session.delete(p)
+    session.commit()
+    return {"eliminada": pregunta_id}
+
+
+# ---------------------------------------------------------------- duplicats
+
+def _tots_els_enunciats(session: Session, exclou_id: Optional[str] = None) -> list:
+    files = session.exec(select(Pregunta.id, Pregunta.enunciat)).all()
+    return [(pid, enunciat) for pid, enunciat in files if pid != exclou_id]
+
+
+@app.post("/api/duplicats/comprova")
+def comprova_duplicats(dades: dict = Body(...), session: Session = Depends(get_session)):
+    """Comprovació en temps real mentre s'escriu l'enunciat al formulari."""
+    enunciat = dades.get("enunciat") or ""
+    exclou_id = dades.get("exclou_id")
+    llindar = float(dades.get("llindar", LLINDAR_PER_DEFECTE))
+    similars = busca_similars(enunciat, _tots_els_enunciats(session, exclou_id), llindar)
+    return {"similars": similars}
+
+
+@app.get("/api/duplicats/escaneja")
+def escaneja_duplicats(llindar: float = Query(LLINDAR_PER_DEFECTE, ge=0.5, le=1.0),
+                       session: Session = Depends(get_session)):
+    """Escaneja tota la base de dades i retorna parells sospitosos."""
+    parells = escaneja_parells(_tots_els_enunciats(session), llindar)
+    return {"llindar": llindar, "parells": parells}
+
+
+# ---------------------------------------------------------------- progrés
+
+@app.get("/api/progres")
+def progres(session: Session = Depends(get_session)):
+    preguntes = session.exec(select(Pregunta)).all()
+    objectius = {(o.part, o.tema): o.objectiu for o in session.exec(select(Objectiu)).all()}
+
+    resultat = {}
+    for clau_part, info in PARTS.items():
+        files = []
+        if clau_part == "examen_real":
+            # Agrupa per any en lloc de tema
+            anys = sorted({p.any_examen for p in preguntes
+                           if p.part == clau_part and p.any_examen})
+            grups = [(a, f"Examen {a}") for a in anys]
+            clau_de = lambda p: p.any_examen  # noqa: E731
+        else:
+            grups = [(t, titol) for t, titol in info["temes"].items()]
+            clau_de = lambda p: p.tema  # noqa: E731
+
+        for clau, titol in grups:
+            del_grup = [p for p in preguntes if p.part == clau_part and clau_de(p) == clau]
+            files.append({
+                "tema": clau,
+                "titol": titol,
+                "total": len(del_grup),
+                "revisades": sum(1 for p in del_grup if p.revisada),
+                "actives": sum(1 for p in del_grup if p.activa),
+                "objectiu": objectius.get((clau_part, clau), 0),
+            })
+        resultat[clau_part] = {
+            "nom": info["nom"],
+            "temes": files,
+            "total": sum(f["total"] for f in files),
+        }
+
+    resultat["total_general"] = len(preguntes)
+    resultat["total_revisades"] = sum(1 for p in preguntes if p.revisada)
+    resultat["total_actives"] = sum(1 for p in preguntes if p.activa)
+    return resultat
+
+
+@app.put("/api/objectius")
+def desa_objectiu(dades: dict = Body(...), session: Session = Depends(get_session)):
+    part = dades.get("part")
+    tema = dades.get("tema")
+    objectiu = dades.get("objectiu")
+    if part not in PARTS or not isinstance(tema, int) or not isinstance(objectiu, int) \
+            or objectiu < 0:
+        raise HTTPException(status_code=422, detail=["Objectiu no vàlid."])
+
+    o = session.get(Objectiu, (part, tema))
+    if o:
+        o.objectiu = objectiu
+    else:
+        o = Objectiu(part=part, tema=tema, objectiu=objectiu)
+    session.add(o)
+    session.commit()
+    return {"part": part, "tema": tema, "objectiu": objectiu}
+
+
+# ---------------------------------------------------------------- importació
+
+@app.post("/api/importa")
+def importa(preguntes: list = Body(...), session: Session = Depends(get_session)):
+    """Importa una llista de preguntes en JSON (sense id; es generen aquí)."""
+    if not isinstance(preguntes, list):
+        raise HTTPException(status_code=422, detail=["S'esperava una llista de preguntes."])
+
+    existents = _tots_els_enunciats(session)
+    importades, rebutjades = [], []
+
+    for index, dades in enumerate(preguntes):
+        if not isinstance(dades, dict):
+            rebutjades.append({"index": index, "motius": ["No és un objecte JSON vàlid."]})
+            continue
+
+        errors = valida_pregunta(dades)
+        if errors:
+            rebutjades.append({"index": index, "motius": errors})
+            continue
+
+        similars = busca_similars(dades["enunciat"], existents)
+        if similars:
+            motius = [f"Possible duplicat de {s['id']} (similitud {s['similitud']})"
+                      for s in similars]
+            rebutjades.append({"index": index, "motius": motius})
+            continue
+
+        p = Pregunta(
+            id=genera_id(session, dades["part"], dades.get("tema"), dades.get("any")),
+            part=dades["part"],
+            tema=dades.get("tema"),
+            any_examen=dades.get("any"),
+            enunciat="", opcio_a="", opcio_b="", opcio_c="", opcio_d="",
+            correcta="", explicacio="",
+            dificultat=dades["dificultat"],
+        )
+        _assigna_camps(p, dades)
+        session.add(p)
+        session.commit()
+        existents.append((p.id, p.enunciat))
+        importades.append(p.id)
+
+    return {
+        "importades": len(importades),
+        "ids": importades,
+        "rebutjades": len(rebutjades),
+        "detall_rebutjades": rebutjades,
+    }
+
+
+# ---------------------------------------------------------------- exportació
+
+def _preguntes_filtrades(session, part, tema, dificultat, revisada, activa, cerca):
+    consulta = _aplica_filtres(select(Pregunta), part, tema, dificultat,
+                               revisada, activa, cerca)
+    return session.exec(consulta.order_by(Pregunta.id)).all()
+
+
+@app.get("/api/exporta/json")
+def exporta_json(
+    part: Optional[str] = None, tema: Optional[int] = None,
+    dificultat: Optional[str] = None, revisada: Optional[str] = None,
+    activa: Optional[str] = None, cerca: Optional[str] = None,
+    session: Session = Depends(get_session),
+):
+    preguntes = _preguntes_filtrades(session, part, tema, dificultat,
+                                     revisada, activa, cerca)
+    contingut = json.dumps([pregunta_a_dict(p) for p in preguntes],
+                           ensure_ascii=False, indent=2)
+    nom = f"preguntes_{datetime.now():%Y%m%d_%H%M%S}.json"
+    return Response(
+        content=contingut,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{nom}"'},
+    )
+
+
+COLUMNES_XLSX = [
+    "id", "part", "tema", "any", "enunciat", "opcio_a", "opcio_b", "opcio_c",
+    "opcio_d", "correcta", "explicacio", "dificultat", "font",
+    "referencia_legal", "revisada", "activa", "creada_el", "modificada_el",
+]
+
+
+@app.get("/api/exporta/xlsx")
+def exporta_xlsx(
+    part: Optional[str] = None, tema: Optional[int] = None,
+    dificultat: Optional[str] = None, revisada: Optional[str] = None,
+    activa: Optional[str] = None, cerca: Optional[str] = None,
+    session: Session = Depends(get_session),
+):
+    from openpyxl import Workbook
+
+    preguntes = _preguntes_filtrades(session, part, tema, dificultat,
+                                     revisada, activa, cerca)
+    llibre = Workbook()
+    full = llibre.active
+    full.title = "Preguntes"
+    full.append(COLUMNES_XLSX)
+    for p in preguntes:
+        d = pregunta_a_dict(p)
+        full.append([d[c] for c in COLUMNES_XLSX])
+
+    buffer = io.BytesIO()
+    llibre.save(buffer)
+    nom = f"preguntes_{datetime.now():%Y%m%d_%H%M%S}.xlsx"
+    return Response(
+        content=buffer.getvalue(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{nom}"'},
+    )
+
+
+# ---------------------------------------------------------------- frontend
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

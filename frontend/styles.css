@@ -1,0 +1,261 @@
+:root {
+  --primari: #1e5fa8;
+  --primari-fosc: #164a85;
+  --fons: #f5f7fa;
+  --vora: #d6dce4;
+  --text: #20262e;
+  --perill: #b3261e;
+  --ok: #1a7f37;
+  --avis-fons: #fff4e0;
+  --avis-vora: #e0a330;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fons);
+  color: var(--text);
+  font-size: 15px;
+}
+
+header {
+  background: var(--primari);
+  color: #fff;
+  padding: 0.8rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+header h1 { font-size: 1.15rem; margin: 0; }
+
+nav { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+nav button {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: #fff;
+  padding: 0.4rem 0.9rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95rem;
+}
+
+nav button:hover { background: rgba(255, 255, 255, 0.15); }
+nav button.actiu { background: #fff; color: var(--primari); font-weight: 600; }
+
+main { max-width: 1180px; margin: 1.2rem auto; padding: 0 1rem 3rem; }
+
+.oculta { display: none !important; }
+
+h2 { margin-top: 0; }
+
+/* ------- filtres i formularis ------- */
+
+.filtres {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.8rem;
+}
+
+select, input, textarea, button {
+  font: inherit;
+  color: inherit;
+}
+
+select, input[type="text"], input[type="number"], input[type="search"], textarea {
+  border: 1px solid var(--vora);
+  border-radius: 6px;
+  padding: 0.45rem 0.6rem;
+  background: #fff;
+}
+
+input[type="search"] { flex: 1; min-width: 220px; }
+
+textarea { width: 100%; resize: vertical; }
+
+label { display: block; margin-bottom: 0.7rem; font-weight: 500; }
+label > input, label > select, label > textarea { margin-top: 0.25rem; display: block; width: 100%; font-weight: 400; }
+
+.fila { display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; }
+.fila > label { flex: 1; min-width: 160px; }
+
+/* ------- taula ------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid var(--vora);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+th, td {
+  padding: 0.5rem 0.65rem;
+  text-align: left;
+  border-bottom: 1px solid var(--vora);
+  font-size: 0.92rem;
+}
+
+th { background: #eef2f7; font-weight: 600; white-space: nowrap; }
+
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: #f0f6ff; }
+tbody tr.inactiva { opacity: 0.55; }
+
+td.enunciat-cela { max-width: 480px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.resum { margin: 0.6rem 0; color: #555; }
+
+.paginacio {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  justify-content: center;
+  margin-top: 0.9rem;
+}
+
+/* ------- botons ------- */
+
+button {
+  border: 1px solid var(--vora);
+  background: #fff;
+  border-radius: 6px;
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+}
+
+button:hover { background: #eef2f7; }
+button:disabled { opacity: 0.5; cursor: default; }
+
+button.primari {
+  background: var(--primari);
+  border-color: var(--primari);
+  color: #fff;
+}
+button.primari:hover { background: var(--primari-fosc); }
+
+button.perill {
+  background: #fff;
+  border-color: var(--perill);
+  color: var(--perill);
+}
+button.perill:hover { background: #fbe9e7; }
+
+.botons { display: flex; gap: 0.6rem; margin-top: 1rem; flex-wrap: wrap; }
+
+/* ------- formulari de pregunta ------- */
+
+#vista-formulari form {
+  background: #fff;
+  border: 1px solid var(--vora);
+  border-radius: 8px;
+  padding: 1.2rem;
+}
+
+.opcions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+
+.opcio {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 0.5rem;
+  align-items: start;
+  border: 1px solid var(--vora);
+  border-radius: 6px;
+  padding: 0.6rem;
+}
+
+.opcio:has(input:checked) { border-color: var(--ok); background: #f2fbf4; }
+.opcio label { margin: 0; font-weight: 700; }
+.opcio input[type="radio"] { margin-top: 0.3rem; }
+
+.ajuda { color: #666; font-size: 0.85rem; margin: 0.4rem 0 1rem; }
+
+.check { display: flex; align-items: center; gap: 0.45rem; width: auto; }
+.check input { width: auto; }
+.check.destacat {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ok);
+  border: 2px solid var(--ok);
+  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+}
+.marques { align-items: center; margin-top: 0.5rem; }
+
+.errors {
+  background: #fbe9e7;
+  border: 1px solid var(--perill);
+  color: var(--perill);
+  border-radius: 8px;
+  padding: 0.7rem 1rem;
+  margin-bottom: 0.9rem;
+}
+.errors ul { margin: 0; padding-left: 1.2rem; }
+
+.avis {
+  background: var(--avis-fons);
+  border: 1px solid var(--avis-vora);
+  border-radius: 8px;
+  padding: 0.6rem 0.9rem;
+  margin: 0.4rem 0 0.9rem;
+  font-size: 0.92rem;
+}
+.avis strong { color: #9a6700; }
+.avis ul { margin: 0.3rem 0 0; padding-left: 1.2rem; }
+
+/* ------- duplicats ------- */
+
+.parell {
+  background: #fff;
+  border: 1px solid var(--vora);
+  border-radius: 8px;
+  padding: 0.8rem 1rem;
+  margin-bottom: 0.7rem;
+}
+.parell .similitud { font-weight: 700; color: var(--perill); }
+.parell p { margin: 0.3rem 0; }
+.parell a { color: var(--primari); cursor: pointer; text-decoration: underline; }
+
+/* ------- progrés ------- */
+
+.bloc-progres {
+  background: #fff;
+  border: 1px solid var(--vora);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1.2rem;
+}
+
+.fila-progres {
+  display: grid;
+  grid-template-columns: 70px 1fr 220px 90px 110px;
+  gap: 0.8rem;
+  align-items: center;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid #eef1f5;
+  font-size: 0.92rem;
+}
+.fila-progres:last-child { border-bottom: none; }
+
+.barra {
+  height: 14px;
+  border-radius: 7px;
+  background: #e7ebf0;
+  overflow: hidden;
+}
+.barra > div { height: 100%; background: var(--primari); }
+.barra > div.completa { background: var(--ok); }
+
+.fila-progres input { width: 80px; padding: 0.25rem 0.4rem; }
+
+/* ------- importació ------- */
+
+#import-resultat { margin: 1rem 0 2rem; }
+.resultat-ok { color: var(--ok); font-weight: 600; }
+.resultat-ko { color: var(--perill); font-weight: 600; }
