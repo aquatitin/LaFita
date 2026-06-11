@@ -61,21 +61,21 @@ def valida_pregunta(dades: dict) -> list:
 
 def genera_id(session: Session, part: str, tema: Optional[int] = None,
               any_examen: Optional[int] = None) -> str:
-    """Genera l'id llegible amb correlatiu incremental dins de cada grup."""
+    """Genera l'id neutral amb correlatiu incremental global per prefix."""
     if part == "comuna":
-        prefix = f"PC-T{tema:02d}-"
+        prefix = "PC-"
     elif part == "especifica_general":
-        prefix = f"PE-G-T{tema:02d}-"
+        prefix = "PEG-"
     elif part == "examen_real":
-        prefix = f"EX-{any_examen}-A1-"
+        prefix = "EX-"
     else:
         raise ValueError(f"Part desconeguda: {part}")
 
     ids = session.exec(select(Pregunta.id).where(Pregunta.id.like(prefix + "%"))).all()
     maxim = 0
     for pid in ids:
-        sufix = pid.rsplit("-", 1)[-1]
+        sufix = pid[len(prefix):]
         if sufix.isdigit():
             maxim = max(maxim, int(sufix))
 
-    return f"{prefix}{maxim + 1:04d}"
+    return f"{prefix}{maxim + 1:05d}"

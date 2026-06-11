@@ -130,7 +130,7 @@ completa des del mateix panell.
   preguntes). La cel·la ✓/✗ de «revisada» es pot clicar per canviar l'estat sense
   obrir el formulari.
 - **Formulari** de creació/edició amb id generat automàticament
-  (`PC-T24-0001`, `PE-G-T23-0001`, `EX-2022-A1-0001`), selector de tema dependent
+  (`PC-00001`, `PEG-00001`, `EX-00001`), selector de tema dependent
   de la part, botons «Desa», «Desa i crea següent» i «Elimina». Dreceres de
   teclat: `Ctrl+S` desa, `Ctrl+Retorn` desa i crea següent. En editar, pots
   **reassignar la part, el tema o l'any**; l'**id és immutable** (es genera un

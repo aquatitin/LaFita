@@ -6,7 +6,6 @@ const $$ = (sel) => document.querySelectorAll(sel);
 let TEMES = {};            // estructura de parts i temes (del backend)
 let estatLlista = { pagina: 1, perPagina: 50, total: 0 };
 let preguntaEditada = null; // id de la pregunta en edició (null = nova)
-let grupOriginal = null;    // {part, tema, any} de la pregunta en edició
 
 // ---------------------------------------------------------------- utilitats
 
@@ -172,26 +171,7 @@ function actualitzaCampsPart() {
   if (!esExamen) omplePartTema(part, $("#p-tema"), false);
 }
 
-// En edició, avisa que l'id es regenerarà si es canvia de part/tema/any.
-function comprovaReassignacio() {
-  const avis = $("#avis-reassignacio");
-  if (!preguntaEditada || !grupOriginal) {
-    avis.classList.add("oculta");
-    return;
-  }
-  const part = $("#p-part").value;
-  const tema = part === "examen_real" ? null : parseInt($("#p-tema").value, 10) || null;
-  const anyV = part === "examen_real" ? parseInt($("#p-any").value, 10) || null : null;
-  const canvia = part !== grupOriginal.part || tema !== grupOriginal.tema || anyV !== grupOriginal.any;
-  avis.classList.toggle("oculta", !canvia);
-  if (canvia) {
-    avis.textContent = `ℹ Has reassignat la part/tema/any. L'id (${preguntaEditada}) és immutable i es manté, encara que ja no coincideixi amb la nova ubicació.`;
-  }
-}
-
-$("#p-part").addEventListener("change", () => { actualitzaCampsPart(); comprovaReassignacio(); });
-["#p-tema", "#p-any"].forEach((sel) =>
-  $(sel).addEventListener("change", comprovaReassignacio));
+$("#p-part").addEventListener("change", actualitzaCampsPart);
 
 function buidaFormulari() {
   $("#formulari").reset();
@@ -199,13 +179,11 @@ function buidaFormulari() {
   $("#p-activa").checked = true;
   $("#form-errors").classList.add("oculta");
   $("#avis-duplicats").classList.add("oculta");
-  $("#avis-reassignacio").classList.add("oculta");
   actualitzaCampsPart();
 }
 
 function obreFormulariNou() {
   preguntaEditada = null;
-  grupOriginal = null;
   buidaFormulari();
   $("#form-titol").textContent = "Nova pregunta";
   $("#p-part").disabled = false;
@@ -218,7 +196,6 @@ function obreFormulariNou() {
 async function obreFormulariEdicio(id) {
   const p = await api(`/api/preguntes/${encodeURIComponent(id)}`);
   preguntaEditada = p.id;
-  grupOriginal = { part: p.part, tema: p.tema ?? null, any: p.any ?? null };
   buidaFormulari();
   $("#form-titol").textContent = `Edita ${p.id}`;
   $("#p-id").value = p.id;
