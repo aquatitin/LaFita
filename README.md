@@ -102,6 +102,27 @@ Obre el navegador a **http://127.0.0.1:8000**
 La base de dades `data/preguntes.db` es crea automàticament la primera vegada.
 Aquest fitxer està al `.gitignore`: les preguntes no es pugen mai a GitHub.
 
+## De l'eina d'autoria a producció (la web pública)
+
+Aquesta app és **només d'autoria local**. Les preguntes viuen al fitxer
+`data/preguntes.db`, que no es versiona ni s'ha de copiar tal qual a producció.
+El pont cap a la web pública és **l'exportació**, no la base de dades:
+
+1. Treballes les preguntes localment (crear, revisar, marcar-les com a revisades).
+2. Quan en tens un lot a punt, vas a **Importa / Exporta** i fas clic a
+   **«Exporta per a producció»**. Obtens un JSON net amb només les preguntes
+   **revisades i actives** i amb els camps que necessita un test públic
+   (`id`, `part`, `tema`, `any`, `enunciat`, `opcions` A–D, `correcta`,
+   `explicacio`, `dificultat`, `referencia_legal`). No s'hi inclouen camps
+   interns com `revisada`, `origen`, `font` ni les dates.
+3. Aquest JSON és el que carregues a la web pública (sigui omplint la seva base
+   de dades, sigui servint-lo directament). Pots filtrar abans per part, tema o
+   origen si vols pujar només una porció.
+
+Còpia de seguretat: si vols guardar o moure tot el banc (no només la versió de
+producció), copia el fitxer `data/preguntes.db`, o fes una exportació JSON
+completa des del mateix panell.
+
 ## Funcionalitats
 
 - **Llista** amb filtres (part, tema, dificultat, revisada, activa), cerca de text
@@ -111,7 +132,9 @@ Aquest fitxer està al `.gitignore`: les preguntes no es pugen mai a GitHub.
 - **Formulari** de creació/edició amb id generat automàticament
   (`PC-T24-0001`, `PE-G-T23-0001`, `EX-2022-A1-0001`), selector de tema dependent
   de la part, botons «Desa», «Desa i crea següent» i «Elimina». Dreceres de
-  teclat: `Ctrl+S` desa, `Ctrl+Retorn` desa i crea següent.
+  teclat: `Ctrl+S` desa, `Ctrl+Retorn` desa i crea següent. En editar, pots
+  **reassignar la part, el tema o l'any**; com que aquests valors formen part de
+  l'id, en desar es genera un id nou (amb correlatiu de la nova ubicació).
 - **Validacions** en desar: opcions no buides, exactament una correcta, enunciat i
   explicació obligatoris, tema vàlid segons la part.
 - **Detecció de duplicats en temps real** mentre escrius l'enunciat (normalització
@@ -123,7 +146,9 @@ Aquest fitxer està al `.gitignore`: les preguntes no es pugen mai a GitHub.
   de progrés.
 - **Importació massiva** d'un JSON amb llista de preguntes (validades i passades pel
   detector de duplicats; informa de les rebutjades i per què).
-- **Exportació** a JSON i a Excel (.xlsx), de tota la base o filtrada.
+- **Exportació** a JSON i a Excel (.xlsx), de tota la base o filtrada, i
+  **exportació per a producció** (JSON net amb només les preguntes revisades i
+  actives, sense camps interns d'autoria).
 
 ## Format d'importació JSON
 

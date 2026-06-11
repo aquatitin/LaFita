@@ -95,6 +95,7 @@
             <input type="number" id="p-any" min="1990" max="2100" placeholder="2022">
           </label>
         </div>
+        <p id="avis-reassignacio" class="ajuda oculta"></p>
 
         <label>Enunciat
           <textarea id="p-enunciat" rows="3" required></textarea>
@@ -226,7 +227,10 @@
       <div class="botons">
         <button id="btn-exporta-json" class="primari">Exporta a JSON</button>
         <button id="btn-exporta-xlsx" class="primari">Exporta a Excel (.xlsx)</button>
+        <button id="btn-exporta-produccio" class="primari">Exporta per a producció</button>
       </div>
+      <p class="ajuda">«Exporta per a producció» genera un JSON net (només preguntes
+        revisades i actives, sense camps interns) a punt per alimentar la web pública.</p>
     </section>
   </main>
 

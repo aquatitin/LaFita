@@ -145,17 +145,43 @@ def actualitza_pregunta(pregunta_id: str, dades: dict = Body(...),
     if not p:
         raise HTTPException(status_code=404, detail="Pregunta no trobada.")
 
-    # La part, el tema i l'any determinen l'id: no es poden canviar en editar.
-    dades = {**dades, "part": p.part, "tema": p.tema, "any": p.any_examen}
+    # La part/tema/any es poden reassignar. Si canvien, com que determinen l'id,
+    # cal regenerar l'id (amb un correlatiu nou dins del grup de destinació).
+    nova_part = dades.get("part", p.part)
+    nou_tema = dades.get("tema") if "tema" in dades else p.tema
+    nou_any = dades.get("any") if "any" in dades else p.any_examen
+    if nova_part == "examen_real":
+        nou_tema = None
+    else:
+        nou_any = None
+    dades = {**dades, "part": nova_part, "tema": nou_tema, "any": nou_any}
+
     errors = valida_pregunta(dades)
     if errors:
         raise HTTPException(status_code=422, detail=errors)
 
-    _assigna_camps(p, dades)
-    session.add(p)
+    canvia_grup = (nova_part != p.part or nou_tema != p.tema or nou_any != p.any_examen)
+    if not canvia_grup:
+        _assigna_camps(p, dades)
+        session.add(p)
+        session.commit()
+        session.refresh(p)
+        return pregunta_a_dict(p)
+
+    # Canvi de grup: nou id, conservant la data de creació. Reemplacem la fila.
+    nou = Pregunta(
+        id=genera_id(session, nova_part, nou_tema, nou_any),
+        part=nova_part, tema=nou_tema, any_examen=nou_any,
+        enunciat="", opcio_a="", opcio_b="", opcio_c="", opcio_d="",
+        correcta="", explicacio="", dificultat=dades["dificultat"],
+    )
+    _assigna_camps(nou, dades)
+    nou.creada_el = p.creada_el
+    session.delete(p)
+    session.add(nou)
     session.commit()
-    session.refresh(p)
-    return pregunta_a_dict(p)
+    session.refresh(nou)
+    return pregunta_a_dict(nou)
 
 
 @app.post("/api/preguntes/{pregunta_id}/revisada")
@@ -356,6 +382,46 @@ def exporta_json(
     contingut = json.dumps([pregunta_a_dict(p) for p in preguntes],
                            ensure_ascii=False, indent=2)
     nom = f"preguntes_{datetime.now():%Y%m%d_%H%M%S}.json"
+    return Response(
+        content=contingut,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{nom}"'},
+    )
+
+
+def _pregunta_produccio(p: Pregunta) -> dict:
+    """Format net per a la web pública: només els camps que necessita un test,
+    sense metadades internes d'autoria (revisada, origen, font, dates...)."""
+    return {
+        "id": p.id,
+        "part": p.part,
+        "tema": p.tema,
+        "any": p.any_examen,
+        "enunciat": p.enunciat,
+        "opcions": {
+            "A": p.opcio_a, "B": p.opcio_b, "C": p.opcio_c, "D": p.opcio_d,
+        },
+        "correcta": p.correcta,
+        "explicacio": p.explicacio,
+        "dificultat": p.dificultat,
+        "referencia_legal": p.referencia_legal,
+    }
+
+
+@app.get("/api/exporta/produccio")
+def exporta_produccio(
+    part: Optional[str] = None, tema: Optional[int] = None,
+    dificultat: Optional[str] = None, origen: Optional[str] = None,
+    revisada: str = "si", activa: str = "si",
+    session: Session = Depends(get_session),
+):
+    """Exportació per posar a producció: per defecte només preguntes revisades
+    i actives, en format net per a la web pública."""
+    preguntes = _preguntes_filtrades(session, part, tema, dificultat,
+                                     revisada, activa, None, origen)
+    contingut = json.dumps([_pregunta_produccio(p) for p in preguntes],
+                           ensure_ascii=False, indent=2)
+    nom = f"produccio_{datetime.now():%Y%m%d_%H%M%S}.json"
     return Response(
         content=contingut,
         media_type="application/json",

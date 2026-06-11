@@ -6,6 +6,7 @@ const $$ = (sel) => document.querySelectorAll(sel);
 let TEMES = {};            // estructura de parts i temes (del backend)
 let estatLlista = { pagina: 1, perPagina: 50, total: 0 };
 let preguntaEditada = null; // id de la pregunta en edició (null = nova)
+let grupOriginal = null;    // {part, tema, any} de la pregunta en edició
 
 // ---------------------------------------------------------------- utilitats
 
@@ -171,7 +172,26 @@ function actualitzaCampsPart() {
   if (!esExamen) omplePartTema(part, $("#p-tema"), false);
 }
 
-$("#p-part").addEventListener("change", actualitzaCampsPart);
+// En edició, avisa que l'id es regenerarà si es canvia de part/tema/any.
+function comprovaReassignacio() {
+  const avis = $("#avis-reassignacio");
+  if (!preguntaEditada || !grupOriginal) {
+    avis.classList.add("oculta");
+    return;
+  }
+  const part = $("#p-part").value;
+  const tema = part === "examen_real" ? null : parseInt($("#p-tema").value, 10) || null;
+  const anyV = part === "examen_real" ? parseInt($("#p-any").value, 10) || null : null;
+  const canvia = part !== grupOriginal.part || tema !== grupOriginal.tema || anyV !== grupOriginal.any;
+  avis.classList.toggle("oculta", !canvia);
+  if (canvia) {
+    avis.textContent = "⚠ Has canviat la part/tema/any: en desar es generarà un id nou per a la pregunta.";
+  }
+}
+
+$("#p-part").addEventListener("change", () => { actualitzaCampsPart(); comprovaReassignacio(); });
+["#p-tema", "#p-any"].forEach((sel) =>
+  $(sel).addEventListener("change", comprovaReassignacio));
 
 function buidaFormulari() {
   $("#formulari").reset();
@@ -179,11 +199,13 @@ function buidaFormulari() {
   $("#p-activa").checked = true;
   $("#form-errors").classList.add("oculta");
   $("#avis-duplicats").classList.add("oculta");
+  $("#avis-reassignacio").classList.add("oculta");
   actualitzaCampsPart();
 }
 
 function obreFormulariNou() {
   preguntaEditada = null;
+  grupOriginal = null;
   buidaFormulari();
   $("#form-titol").textContent = "Nova pregunta";
   $("#p-part").disabled = false;
@@ -196,6 +218,7 @@ function obreFormulariNou() {
 async function obreFormulariEdicio(id) {
   const p = await api(`/api/preguntes/${encodeURIComponent(id)}`);
   preguntaEditada = p.id;
+  grupOriginal = { part: p.part, tema: p.tema ?? null, any: p.any ?? null };
   buidaFormulari();
   $("#form-titol").textContent = `Edita ${p.id}`;
   $("#p-id").value = p.id;
@@ -203,10 +226,10 @@ async function obreFormulariEdicio(id) {
   actualitzaCampsPart();
   if (p.part === "examen_real") $("#p-any").value = p.any ?? "";
   else $("#p-tema").value = p.tema ?? "";
-  // Part, tema i any determinen l'id: no es poden canviar en editar
-  $("#p-part").disabled = true;
-  $("#p-tema").disabled = true;
-  $("#p-any").disabled = true;
+  // Part, tema i any es poden reassignar; si canvien, l'id es regenera en desar.
+  $("#p-part").disabled = false;
+  $("#p-tema").disabled = false;
+  $("#p-any").disabled = false;
 
   $("#p-enunciat").value = p.enunciat;
   $("#p-opcio-a").value = p.opcio_a;
@@ -485,6 +508,17 @@ $("#btn-exporta-json").addEventListener("click", () => {
 });
 $("#btn-exporta-xlsx").addEventListener("click", () => {
   window.location.href = urlExportacio("xlsx");
+});
+$("#btn-exporta-produccio").addEventListener("click", () => {
+  // Per defecte (sense filtre explícit) el backend ja agafa revisades + actives.
+  const parametres = new URLSearchParams();
+  if ($("#e-part").value) parametres.set("part", $("#e-part").value);
+  if ($("#e-tema").value) parametres.set("tema", $("#e-tema").value);
+  if ($("#e-origen").value) parametres.set("origen", $("#e-origen").value);
+  if ($("#e-revisada").value) parametres.set("revisada", $("#e-revisada").value);
+  if ($("#e-activa").value) parametres.set("activa", $("#e-activa").value);
+  const consulta = parametres.toString();
+  window.location.href = `/api/exporta/produccio${consulta ? "?" + consulta : ""}`;
 });
 
 // ---------------------------------------------------------------- inici
