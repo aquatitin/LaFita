@@ -14,16 +14,41 @@ d'Administració de la Generalitat de Catalunya (grup A1).
 
 ## Instal·lació
 
+Necessites Python 3.10 o superior. Comprova-ho amb `python --version`.
+
+### Windows (PowerShell)
+
+```powershell
+# 1. Crea i activa un entorn virtual
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+
+# 2. Instal·la les dependències
+pip install -r requirements.txt
+```
+
+> Si en escriure `python` se t'obre la Microsoft Store, instal·la Python des de
+> [python.org](https://www.python.org/downloads/) (marca «Add python.exe to PATH»),
+> o desactiva l'àlies a *Configuració > Aplicacions > Àlies d'execució d'aplicacions*.
+>
+> Si `Activate.ps1` dóna un error de política d'execució, executa abans
+> `Set-ExecutionPolicy -Scope Process -Bypass` (només afecta aquesta finestra),
+> o bé activa l'entorn des de `cmd` amb `.venv\Scripts\activate.bat`.
+
+### Linux / macOS
+
 ```bash
 # 1. Crea i activa un entorn virtual
 python3 -m venv .venv
-source .venv/bin/activate        # a Windows: .venv\Scripts\activate
+source .venv/bin/activate
 
 # 2. Instal·la les dependències
 pip install -r requirements.txt
 ```
 
 ## Arrencada
+
+Amb l'entorn virtual activat (a tots els sistemes operatius):
 
 ```bash
 uvicorn backend.main:app --reload
