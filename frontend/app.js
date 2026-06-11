@@ -185,7 +185,7 @@ function comprovaReassignacio() {
   const canvia = part !== grupOriginal.part || tema !== grupOriginal.tema || anyV !== grupOriginal.any;
   avis.classList.toggle("oculta", !canvia);
   if (canvia) {
-    avis.textContent = "⚠ Has canviat la part/tema/any: en desar es generarà un id nou per a la pregunta.";
+    avis.textContent = `ℹ Has reassignat la part/tema/any. L'id (${preguntaEditada}) és immutable i es manté, encara que ja no coincideixi amb la nova ubicació.`;
   }
 }
 

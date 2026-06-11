@@ -133,8 +133,10 @@ completa des del mateix panell.
   (`PC-T24-0001`, `PE-G-T23-0001`, `EX-2022-A1-0001`), selector de tema dependent
   de la part, botons «Desa», «Desa i crea següent» i «Elimina». Dreceres de
   teclat: `Ctrl+S` desa, `Ctrl+Retorn` desa i crea següent. En editar, pots
-  **reassignar la part, el tema o l'any**; com que aquests valors formen part de
-  l'id, en desar es genera un id nou (amb correlatiu de la nova ubicació).
+  **reassignar la part, el tema o l'any**; l'**id és immutable** (es genera un
+  cop en crear la pregunta i no canvia mai), així que després d'una reassignació
+  pot deixar de coincidir amb el tema actual — és informatiu, no una clau de
+  classificació: els filtres i el progrés usen sempre el camp `tema`.
 - **Validacions** en desar: opcions no buides, exactament una correcta, enunciat i
   explicació obligatoris, tema vàlid segons la part.
 - **Detecció de duplicats en temps real** mentre escrius l'enunciat (normalització

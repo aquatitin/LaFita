@@ -145,8 +145,8 @@ def actualitza_pregunta(pregunta_id: str, dades: dict = Body(...),
     if not p:
         raise HTTPException(status_code=404, detail="Pregunta no trobada.")
 
-    # La part/tema/any es poden reassignar. Si canvien, com que determinen l'id,
-    # cal regenerar l'id (amb un correlatiu nou dins del grup de destinació).
+    # La part/tema/any es poden reassignar, però l'id és immutable: es genera
+    # un cop en crear la pregunta i no canvia mai més.
     nova_part = dades.get("part", p.part)
     nou_tema = dades.get("tema") if "tema" in dades else p.tema
     nou_any = dades.get("any") if "any" in dades else p.any_examen
@@ -160,28 +160,14 @@ def actualitza_pregunta(pregunta_id: str, dades: dict = Body(...),
     if errors:
         raise HTTPException(status_code=422, detail=errors)
 
-    canvia_grup = (nova_part != p.part or nou_tema != p.tema or nou_any != p.any_examen)
-    if not canvia_grup:
-        _assigna_camps(p, dades)
-        session.add(p)
-        session.commit()
-        session.refresh(p)
-        return pregunta_a_dict(p)
-
-    # Canvi de grup: nou id, conservant la data de creació. Reemplacem la fila.
-    nou = Pregunta(
-        id=genera_id(session, nova_part, nou_tema, nou_any),
-        part=nova_part, tema=nou_tema, any_examen=nou_any,
-        enunciat="", opcio_a="", opcio_b="", opcio_c="", opcio_d="",
-        correcta="", explicacio="", dificultat=dades["dificultat"],
-    )
-    _assigna_camps(nou, dades)
-    nou.creada_el = p.creada_el
-    session.delete(p)
-    session.add(nou)
+    p.part = nova_part
+    p.tema = nou_tema
+    p.any_examen = nou_any
+    _assigna_camps(p, dades)
+    session.add(p)
     session.commit()
-    session.refresh(nou)
-    return pregunta_a_dict(nou)
+    session.refresh(p)
+    return pregunta_a_dict(p)
 
 
 @app.post("/api/preguntes/{pregunta_id}/revisada")
