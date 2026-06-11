@@ -37,10 +37,13 @@ Aquest fitxer està al `.gitignore`: les preguntes no es pugen mai a GitHub.
 ## Funcionalitats
 
 - **Llista** amb filtres (part, tema, dificultat, revisada, activa), cerca de text
-  lliure sobre enunciat i explicació, i paginació (aguanta milers de preguntes).
+  lliure sobre enunciat i explicació, i paginació feta a SQL (aguanta milers de
+  preguntes). La cel·la ✓/✗ de «revisada» es pot clicar per canviar l'estat sense
+  obrir el formulari.
 - **Formulari** de creació/edició amb id generat automàticament
   (`PC-T24-0001`, `PE-G-T23-0001`, `EX-2022-A1-0001`), selector de tema dependent
-  de la part, botons «Desa», «Desa i crea següent» i «Elimina».
+  de la part, botons «Desa», «Desa i crea següent» i «Elimina». Dreceres de
+  teclat: `Ctrl+S` desa, `Ctrl+Retorn` desa i crea següent.
 - **Validacions** en desar: opcions no buides, exactament una correcta, enunciat i
   explicació obligatoris, tema vàlid segons la part.
 - **Detecció de duplicats en temps real** mentre escrius l'enunciat (normalització

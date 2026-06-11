@@ -32,11 +32,6 @@ def _jaccard(tokens_a: set, tokens_b: set) -> float:
     return interseccio / unio
 
 
-def similitud(norm_a: str, norm_b: str) -> float:
-    """Similitud entre dos textos ja normalitzats (0..1)."""
-    return SequenceMatcher(None, norm_a, norm_b).ratio()
-
-
 def busca_similars(enunciat: str, candidats: list, llindar: float = LLINDAR_PER_DEFECTE,
                    maxim: int = 5) -> list:
     """Compara un enunciat amb una llista de candidats.

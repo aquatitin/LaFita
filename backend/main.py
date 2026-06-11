@@ -9,6 +9,7 @@ from typing import Optional
 from fastapi import Body, Depends, FastAPI, HTTPException, Query
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import func
 from sqlmodel import Session, col, or_, select
 
 from .database import get_session, init_db
@@ -65,16 +66,22 @@ def llista_preguntes(
     per_pagina: int = Query(50, ge=1, le=500),
     session: Session = Depends(get_session),
 ):
+    total = session.exec(_aplica_filtres(
+        select(func.count()).select_from(Pregunta),
+        part, tema, dificultat, revisada, activa, cerca,
+    )).one()
     consulta = _aplica_filtres(select(Pregunta), part, tema, dificultat,
                                revisada, activa, cerca)
-    totes = session.exec(consulta.order_by(Pregunta.id)).all()
-    total = len(totes)
-    inici = (pagina - 1) * per_pagina
+    pagina_actual = session.exec(
+        consulta.order_by(Pregunta.id)
+        .offset((pagina - 1) * per_pagina)
+        .limit(per_pagina)
+    ).all()
     return {
         "total": total,
         "pagina": pagina,
         "per_pagina": per_pagina,
-        "resultats": [pregunta_a_dict(p) for p in totes[inici:inici + per_pagina]],
+        "resultats": [pregunta_a_dict(p) for p in pagina_actual],
     }
 
 
@@ -143,6 +150,20 @@ def actualitza_pregunta(pregunta_id: str, dades: dict = Body(...),
     session.commit()
     session.refresh(p)
     return pregunta_a_dict(p)
+
+
+@app.post("/api/preguntes/{pregunta_id}/revisada")
+def marca_revisada(pregunta_id: str, dades: dict = Body(...),
+                   session: Session = Depends(get_session)):
+    """Canvi ràpid de l'estat de revisió des de la llista, sense obrir el formulari."""
+    p = session.get(Pregunta, pregunta_id)
+    if not p:
+        raise HTTPException(status_code=404, detail="Pregunta no trobada.")
+    p.revisada = bool(dades.get("revisada", not p.revisada))
+    p.modificada_el = datetime.now()
+    session.add(p)
+    session.commit()
+    return {"id": p.id, "revisada": p.revisada}
 
 
 @app.delete("/api/preguntes/{pregunta_id}")
@@ -334,6 +355,8 @@ def exporta_xlsx(
     session: Session = Depends(get_session),
 ):
     from openpyxl import Workbook
+    from openpyxl.styles import Font
+    from openpyxl.utils import get_column_letter
 
     preguntes = _preguntes_filtrades(session, part, tema, dificultat,
                                      revisada, activa, cerca)
@@ -341,6 +364,16 @@ def exporta_xlsx(
     full = llibre.active
     full.title = "Preguntes"
     full.append(COLUMNES_XLSX)
+    for cella in full[1]:
+        cella.font = Font(bold=True)
+    full.freeze_panes = "A2"
+
+    amplades = {"id": 18, "enunciat": 60, "opcio_a": 35, "opcio_b": 35,
+                "opcio_c": 35, "opcio_d": 35, "explicacio": 60, "font": 20,
+                "referencia_legal": 20, "creada_el": 20, "modificada_el": 20}
+    for index, columna in enumerate(COLUMNES_XLSX, start=1):
+        full.column_dimensions[get_column_letter(index)].width = amplades.get(columna, 12)
+
     for p in preguntes:
         d = pregunta_a_dict(p)
         full.append([d[c] for c in COLUMNES_XLSX])

@@ -30,10 +30,11 @@ function debounce(fn, ms) {
   };
 }
 
+// Escapa també les cometes: el resultat s'insereix dins d'atributs HTML
 function escapaHtml(text) {
-  const div = document.createElement("div");
-  div.textContent = text ?? "";
-  return div.innerHTML;
+  return String(text ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
 }
 
 const NOMS_PART = {
@@ -112,9 +113,22 @@ async function carregaLlista() {
       <td>${p.part === "examen_real" ? (p.any ?? "—") : (p.tema ?? "—")}</td>
       <td>${p.dificultat === "facil" ? "Fàcil" : "Normal"}</td>
       <td class="enunciat-cela">${escapaHtml(p.enunciat)}</td>
-      <td>${p.revisada ? "✓" : "✗"}</td>
+      <td class="cela-revisada ${p.revisada ? "ok" : "ko"}"
+          title="Clica per canviar l'estat de revisió">${p.revisada ? "✓" : "✗"}</td>
       <td>${p.activa ? "Sí" : "No"}</td>`;
     fila.addEventListener("click", () => obreFormulariEdicio(p.id));
+    fila.querySelector(".cela-revisada").addEventListener("click", async (event) => {
+      event.stopPropagation();
+      const resposta = await api(`/api/preguntes/${encodeURIComponent(p.id)}/revisada`, {
+        method: "POST",
+        body: JSON.stringify({ revisada: !p.revisada }),
+      });
+      p.revisada = resposta.revisada;
+      const cela = event.currentTarget;
+      cela.textContent = p.revisada ? "✓" : "✗";
+      cela.classList.toggle("ok", p.revisada);
+      cela.classList.toggle("ko", !p.revisada);
+    });
     cos.appendChild(fila);
   }
 
@@ -291,6 +305,19 @@ $("#btn-elimina").addEventListener("click", async () => {
 });
 
 $("#btn-cancela").addEventListener("click", () => mostraVista("llista"));
+
+// Dreceres de teclat al formulari: Ctrl+S = Desa, Ctrl+Retorn = Desa i crea següent
+document.addEventListener("keydown", (event) => {
+  if ($("#vista-formulari").classList.contains("oculta")) return;
+  if (!(event.ctrlKey || event.metaKey)) return;
+  if (event.key === "s") {
+    event.preventDefault();
+    $("#btn-desa").click();
+  } else if (event.key === "Enter") {
+    event.preventDefault();
+    $("#btn-desa-seguent").click();
+  }
+});
 
 // --- detecció de duplicats en temps real mentre s'escriu l'enunciat ---
 
