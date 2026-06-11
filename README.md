@@ -41,6 +41,24 @@ d'execució).
 5. Obre **http://127.0.0.1:8000** al navegador. Per aturar el servidor,
    `Ctrl+C` al terminal.
 
+> **Ruta massa llarga / OneDrive** — Si en instal·lar surt
+> `OSError: [WinError 206] El nombre del archivo ... es demasiado largo`, és el
+> límit de Windows de 260 caràcters per ruta. Passa sovint si el projecte és
+> dins de OneDrive o de carpetes amb noms llargs. A més, tenir el `.venv` dins
+> de OneDrive fa que se sincronitzin milers de fitxers i va lent. Solució: posa
+> el venv en una ruta curta i **fora de OneDrive**, deixant el codi on és:
+>
+> ```bat
+> py -m venv D:\fitaenv
+> D:\fitaenv\Scripts\python -m pip install -r requirements.txt
+> D:\fitaenv\Scripts\python -m uvicorn backend.main:app --reload
+> ```
+>
+> Executa les dues últimes ordres des de la carpeta del projecte (perquè trobi
+> `requirements.txt` i el mòdul `backend`). Si ja tens un `.venv` mig instal·lat,
+> esborra'l abans amb `rmdir /s /q .venv` (cmd) o
+> `Remove-Item -Recurse -Force .venv` (PowerShell).
+
 ### Windows (PowerShell)
 
 ```powershell
